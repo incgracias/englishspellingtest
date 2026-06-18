@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spelling Test</title>
+<style>
+body{font-family:Arial;margin:20px;max-width:900px;margin:auto}
+button{padding:8px 12px;margin:4px}
+.card{border:1px solid #ccc;border-radius:10px;padding:15px;margin-top:10px}
+#progress{height:20px;background:#ddd;border-radius:10px}
+#bar{height:20px;width:0%;background:#4caf50;border-radius:10px}
+.choice{display:block;width:100%;margin:5px 0}
+.buttonRow{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:20px}
+.wordHeader{display:flex;justify-content:center;align-items:center;gap:15px;margin:10px 0}
+.speakerBtn{font-size:28px;padding:8px 14px}
+.quizGrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
+.choice{width:100%;min-height:120px;font-size:30px;font-weight:bold}
+#jpMeaning{font-size:42px;color:#1f4e79;font-weight:bold;margin:20px 0;min-height:60px;text-align:center}
+.wordLine{display:flex;justify-content:center;align-items:center;gap:20px;flex-wrap:wrap;margin:20px 0}
+.en{font-size:42px;font-weight:bold}
+.ipa{font-size:28px;color:#555}
+.cn{font-size:32px}
+.py{font-size:28px;color:#555}
+.progressText{text-align:center;font-size:18px;margin:8px}
+@media(max-width:700px){.wordLine{flex-direction:column;gap:8px}}
+</style></head><body>
+<h1>📚 Spelling Test</h1>
+<div>
+<button onclick="setLesson('6')">Spelling6</button>
+<button onclick="setLesson('7')">Spelling7</button>
+<button onclick="setLesson('8')">Spelling8</button>
+<button onclick="setLesson('9')">Spelling9</button>
+<button onclick="setLesson('10')">Spelling10</button>
+</div>
+<div>
+<button onclick="mode='card';render()">📖単語帳</button>
+<button onclick="startQuiz('enjp')">🎧英→日</button>
+<button onclick="startQuiz('jpen')">📝日→英</button>
+
+<button onclick="startWrongQuiz()">❌間違えた問題テスト</button>
+
+<button onclick="resetData()">🗑履歴削除</button>
+</div>
+<div class="progressText" id="progressText"></div><div id="progress"><div id="bar"></div></div>
+<div class="card" id="app"></div>
+<script>
+const words=[
+{lesson:"6",en:"argument",ipa:"/ˈɑːr.ɡjə.mənt/",jp:"議論、論争",cn:"争论",py:"zhēng lùn"},
+{lesson:"6",en:"version",ipa:"/ˈvɝː.ʒən/",jp:"版、バージョン",cn:"版本",py:"bǎn běn"},
+{lesson:"6",en:"thirsty",ipa:"/ˈθɝː.sti/",jp:"のどが渇いた",cn:"口渴的",py:"kǒu kě de"},
+{lesson:"6",en:"blink",ipa:"/blɪŋk/",jp:"まばたきする",cn:"眨眼",py:"zhǎ yǎn"},
+{lesson:"6",en:"leaders",ipa:"/ˈliː.dɚz/",jp:"指導者、リーダー",cn:"领导者",py:"lǐng dǎo zhě"},
+{lesson:"6",en:"muddy",ipa:"/ˈmʌd.i/",jp:"泥だらけの",cn:"泥泞的",py:"ní nìng de"},
+{lesson:"6",en:"stubborn",ipa:"/ˈstʌb.ɚn/",jp:"頑固な",cn:"固执的",py:"gù zhí de"},
+{lesson:"6",en:"people",ipa:"/ˈpiː.pəl/",jp:"人々",cn:"人们",py:"rén men"},
+{lesson:"6",en:"giggle",ipa:"/ˈɡɪɡ.əl/",jp:"くすくす笑う",cn:"咯咯笑",py:"gē gē xiào"},
+{lesson:"6",en:"legends",ipa:"/ˈledʒ.əndz/",jp:"伝説",cn:"传说",py:"chuán shuō"},
+{lesson:"7",en:"chisel",ipa:"/ˈtʃɪz.əl/",jp:"のみ",cn:"凿子",py:"záo zi"},
+{lesson:"7",en:"characters",ipa:"/ˈker.ək.tɚz/",jp:"登場人物",cn:"人物",py:"rén wù"},
+{lesson:"7",en:"bottom",ipa:"/ˈbɑː.təm/",jp:"底",cn:"底部",py:"dǐ bù"},
+{lesson:"7",en:"noise",ipa:"/nɔɪz/",jp:"騒音",cn:"噪音",py:"zào yīn"},
+{lesson:"7",en:"hammer",ipa:"/ˈhæm.ɚ/",jp:"ハンマー",cn:"锤子",py:"chuí zi"},
+{lesson:"7",en:"emperor",ipa:"/ˈem.pɚ.ɚ/",jp:"皇帝",cn:"皇帝",py:"huáng dì"},
+{lesson:"7",en:"greedy",ipa:"/ˈɡriː.di/",jp:"欲張りな",cn:"贪心的",py:"tān xīn de"},
+{lesson:"7",en:"forest",ipa:"/ˈfɔːr.ɪst/",jp:"森",cn:"森林",py:"sēn lín"},
+{lesson:"7",en:"clues",ipa:"/kluːz/",jp:"手がかり",cn:"线索",py:"xiàn suǒ"},
+{lesson:"7",en:"straight",ipa:"/streɪt/",jp:"真っ直ぐ",cn:"直的",py:"zhí de"},
+{lesson:"8",en:"chandelier",ipa:"/ˌʃæn.dəˈlɪr/",jp:"シャンデリア",cn:"吊灯",py:"diào dēng"},
+{lesson:"8",en:"panic",ipa:"/ˈpæn.ɪk/",jp:"パニック",cn:"恐慌",py:"kǒng huāng"},
+{lesson:"8",en:"survive",ipa:"/sɚˈvaɪv/",jp:"生き残る",cn:"生存",py:"shēng cún"},
+{lesson:"8",en:"freeze",ipa:"/friːz/",jp:"凍る",cn:"结冰",py:"jié bīng"},
+{lesson:"8",en:"iceberg",ipa:"/ˈaɪs.bɝːɡ/",jp:"氷山",cn:"冰山",py:"bīng shān"},
+{lesson:"8",en:"disaster",ipa:"/dɪˈzæs.tɚ/",jp:"災害",cn:"灾难",py:"zāi nàn"},
+{lesson:"8",en:"giant",ipa:"/ˈdʒaɪ.ənt/",jp:"巨人",cn:"巨人",py:"jù rén"},
+{lesson:"8",en:"destination",ipa:"/ˌdes.təˈneɪ.ʃən/",jp:"目的地",cn:"目的地",py:"mù dì dì"},
+{lesson:"8",en:"voyage",ipa:"/ˈvɔɪ.ɪdʒ/",jp:"航海",cn:"航行",py:"háng xíng"},
+{lesson:"8",en:"inspect",ipa:"/ɪnˈspekt/",jp:"点検する",cn:"检查",py:"jiǎn chá"},
+{lesson:"9",en:"fowl",ipa:"/faʊl/",jp:"家禽",cn:"家禽",py:"jiā qín"},
+{lesson:"9",en:"whisper",ipa:"/ˈwɪs.pɚ/",jp:"ささやく",cn:"低语",py:"dī yǔ"},
+{lesson:"9",en:"wreck",ipa:"/rek/",jp:"難破船、残骸",cn:"残骸",py:"cán hái"},
+{lesson:"9",en:"lemonade",ipa:"/ˌlem.əˈneɪd/",jp:"レモネード",cn:"柠檬水",py:"níng méng shuǐ"},
+{lesson:"9",en:"snatch",ipa:"/snætʃ/",jp:"ひったくる",cn:"抢夺",py:"qiǎng duó"},
+{lesson:"9",en:"scream",ipa:"/skriːm/",jp:"叫ぶ",cn:"尖叫",py:"jiān jiào"},
+{lesson:"9",en:"ferocious",ipa:"/fəˈroʊ.ʃəs/",jp:"凶暴な",cn:"凶猛的",py:"xiōng měng de"},
+{lesson:"9",en:"tickle",ipa:"/ˈtɪk.əl/",jp:"くすぐる",cn:"挠痒",py:"náo yǎng"},
+{lesson:"9",en:"calm",ipa:"/kɑːm/",jp:"落ち着いた",cn:"平静的",py:"píng jìng de"},
+{lesson:"9",en:"damage",ipa:"/ˈdæm.ɪdʒ/",jp:"損害",cn:"损害",py:"sǔn hài"},
+{lesson:"10",en:"utter",ipa:"/ˈʌt̬.ɚ/",jp:"言葉を発する、口にする",cn:"说出",py:"shuō chū"},
+{lesson:"10",en:"utter",ipa:"/ˈʌt̬.ɚ/",jp:"完全な、まったくの",cn:"完全的",py:"wán quán de"},
+{lesson:"10",en:"pattern",ipa:"/ˈpæt̬.ɚn/",jp:"パターン",cn:"图案",py:"tú àn"},
+{lesson:"10",en:"vanish",ipa:"/ˈvæn.ɪʃ/",jp:"消える",cn:"消失",py:"xiāo shī"},
+{lesson:"10",en:"stable",ipa:"/ˈsteɪ.bəl/",jp:"安定した",cn:"稳定的",py:"wěn dìng de"},
+{lesson:"10",en:"opinion",ipa:"/əˈpɪn.jən/",jp:"意見",cn:"意见",py:"yì jiàn"},
+{lesson:"10",en:"rhythm",ipa:"/ˈrɪð.əm/",jp:"リズム",cn:"节奏",py:"jié zòu"},
+{lesson:"10",en:"mountain",ipa:"/ˈmaʊn.tən/",jp:"山",cn:"山",py:"shān"},
+{lesson:"10",en:"space",ipa:"/speɪs/",jp:"空間",cn:"空间",py:"kōng jiān"},
+{lesson:"10",en:"cabins",ipa:"/ˈkæb.ɪnz/",jp:"小屋",cn:"小木屋",py:"xiǎo mù wū"},
+{lesson:"10",en:"gather",ipa:"/ˈɡæð.ɚ/",jp:"集める",cn:"收集",py:"shōu jí"}
+];
+let lesson="6",list=[],idx=0,mode="card";
+let quizPool=[];
+let currentQuizType="";
+let currentQuestion=0;
+let testCorrect=0;
+let testWrong=0;
+let wrong=JSON.parse(localStorage.getItem("wrongWords")||"[]");
+function setLesson(l){lesson=l;list=words.filter(x=>x.lesson===l);idx=0;mode='card';render();}
+function speak(t){
+ const u=new SpeechSynthesisUtterance(t);
+ u.lang='en-US';
+ const voices=speechSynthesis.getVoices();
+ const v=voices.find(x=>x.lang && x.lang.startsWith('en'));
+ if(v){u.voice=v;}
+ u.rate=0.9;
+ speechSynthesis.speak(u);
+}
+function toggleJapanese(jp){
+ const area=document.getElementById('jpMeaning');
+ const btn=document.getElementById('jpBtn');
+ if(area.innerHTML===''){
+   area.innerHTML=jp;
+   btn.innerHTML='日本語を隠す';
+ }else{
+   area.innerHTML='';
+   btn.innerHTML='日本語表示';
+ }
+}
+
+function render(){const w=list[idx]; if(!w)return;
+document.getElementById('app').innerHTML=`
+<div class="wordHeader">
+<span class="en">${w.en}</span>
+<button class="speakerBtn" onclick="speak('${w.en}')">🔊</button>
+</div>
+<div id="jpMeaning"></div>
+<div class="wordLine">
+<span class="ipa">${w.ipa}</span>
+<span class="cn">${w.cn}</span>
+<span class="py">${w.py}</span>
+</div>
+<div class="buttonRow">
+<button id="jpBtn" onclick="toggleJapanese('${w.jp}')">日本語表示</button>
+<button onclick="idx=Math.max(0,idx-1);render()">⬅前へ</button>
+<button onclick="idx=Math.min(list.length-1,idx+1);render()">次へ➡</button>
+</div>`;
+document.getElementById('bar').style.width=((idx+1)/list.length*100)+'%';
+document.getElementById('progressText').innerHTML='学習進捗 '+(idx+1)+' / '+list.length+'語';
+}
+
+function startQuiz(type){
+ currentQuizType=type;
+ quizPool=[...list];
+ for(let i=quizPool.length-1;i>0;i--){
+   const j=Math.floor(Math.random()*(i+1));
+   [quizPool[i],quizPool[j]]=[quizPool[j],quizPool[i]];
+ }
+ currentQuestion=0;
+ testCorrect=0;
+ testWrong=0;
+ nextQuizQuestion();
+}
+
+function nextQuizQuestion(){
+ if(quizPool.length===0){
+   document.getElementById('app').innerHTML=`
+   <h2>🎉テスト終了</h2>
+   <p>正解 ${testCorrect}</p>
+   <p>不正解 ${testWrong}</p>`;
+   return;
+ }
+ const w=quizPool.pop();
+ window.currentQuizWord=w;
+ currentQuestion++;
+ const pool=list.filter(x=>x!==w).sort(()=>0.5-Math.random()).slice(0,3);
+ const opts=[w,...pool].sort(()=>0.5-Math.random());
+
+ document.getElementById('app').innerHTML=
+ '<h3>問題 '+currentQuestion+' / '+list.length+'</h3>'+
+ '<h2>'+(currentQuizType=="enjp"?w.en:w.jp)+'</h2>'+
+ (currentQuizType=="enjp"?'<button onclick="speak(\''+w.en+'\')">🔊発音</button>':'')+
+ '<div id="result"></div>'+
+ '<div class="quizGrid">'+
+ opts.map(o=>`<button class="choice" onclick="checkQuiz('${o.en}','${o.jp}')">${currentQuizType=="enjp"?o.jp:o.en}</button>`).join('')
+ +'</div>';
+}
+function check(type,en,jp,ansEn,ansJp){
+const ok=(type=='enjp')? jp===ansJp : en===ansEn;
+alert(ok?'⭕正解':'❌不正解');
+if(!ok){wrong.push(en+' : '+jp);localStorage.setItem('wrongWords',JSON.stringify(wrong));}
+}
+function showWrong(){document.getElementById('app').innerHTML='<h2>間違えた問題</h2>'+wrong.join('<br>');}
+
+let correct=Number(localStorage.getItem('correct')||0);
+let wrongCount=Number(localStorage.getItem('wrongCount')||0);
+
+function showScore(){
+ let total=correct+wrongCount;
+ let rate=total?((correct/total)*100).toFixed(1):0;
+ document.getElementById('app').innerHTML=
+ `<h2>📊学習状況</h2>
+ <p>正解:${correct}</p>
+ <p>不正解:${wrongCount}</p>
+ <p>正答率:${rate}%</p>`;
+}
+
+function resetData(){
+ if(confirm('履歴を削除しますか？')){
+   localStorage.clear();
+   wrong=[];correct=0;wrongCount=0;
+   alert('削除しました');
+ }
+}
+
+function startWrongQuiz(){
+ if(wrong.length===0){
+   alert('苦手単語はありません');
+   return;
+ }
+ document.getElementById('app').innerHTML='<h2>苦手単語 '+wrong.join('<br>')+'</h2>';
+}
+
+const oldCheck=check;
+check=function(type,en,jp,ansEn,ansJp){
+ const ok=(type=='enjp')? jp===ansJp : en===ansEn;
+ if(ok){correct++;localStorage.setItem('correct',correct);}
+ else{wrongCount++;localStorage.setItem('wrongCount',wrongCount);}
+ return oldCheck(type,en,jp,ansEn,ansJp);
+}
+
+function checkQuiz(ansEn,ansJp){
+ const w=currentQuizWord;
+ const ok=(currentQuizType=='enjp') ? (ansJp===w.jp) : (ansEn===w.en);
+
+ if(ok){
+   testCorrect++;
+   correct++;
+   localStorage.setItem('correct',correct);
+
+   wrong=wrong.filter(x=>!x.startsWith(w.en+' :'));
+   localStorage.setItem('wrongWords',JSON.stringify(wrong));
+
+   document.getElementById('result').innerHTML=
+   '<h3>⭕正解</h3><button onclick="nextQuizQuestion()">次の問題</button>';
+ }else{
+   testWrong++;
+   wrongCount++;
+   localStorage.setItem('wrongCount',wrongCount);
+
+   if(!wrong.includes(w.en+' : '+w.jp)){
+      wrong.push(w.en+' : '+w.jp);
+   }
+   localStorage.setItem('wrongWords',JSON.stringify(wrong));
+
+   document.getElementById('result').innerHTML=
+   '<h3>❌不正解</h3><p>'+w.en+'<br>'+w.jp+'</p><button onclick="nextQuizQuestion()">次の問題</button>';
+ }
+}
+
+function startWrongQuiz(){
+ if(wrong.length===0){
+   alert('苦手単語はありません');
+   return;
+ }
+ const wrongList=list.filter(w=>wrong.some(x=>x.startsWith(w.en+' :')));
+ quizPool=[...wrongList];
+ currentQuizType='enjp';
+ currentQuestion=0;
+ nextQuizQuestion();
+}
+
+setLesson('6');
+
+</script></body></html>
